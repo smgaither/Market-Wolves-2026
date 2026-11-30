@@ -32,6 +32,15 @@ button{font:inherit;color:inherit;}
 .rbtn{background:transparent;border:1px solid var(--bdr2);color:var(--txt);padding:9px 16px;border-radius:4px;cursor:pointer;font-size:12px;letter-spacing:0.05em;transition:all .2s;display:flex;align-items:center;gap:8px;}
 .rbtn:hover{border-color:var(--acc);color:var(--acc);}
 .rbtn:disabled{opacity:.4;cursor:not-allowed;}
+.hbtns{display:flex;gap:8px;}
+.rbtn svg{width:14px;height:14px;display:block;}
+.nbtn.on{border-color:rgba(181,209,139,.45);color:var(--acc);background:rgba(181,209,139,.08);}
+.nbtn.on svg path.bell{fill:currentColor;}
+.nbtn .slash{display:none;}
+.nbtn.blocked .slash{display:inline;}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,12px);max-width:min(420px,calc(100vw - 32px));background:var(--surf2);border:1px solid var(--bdr2);color:var(--txt);border-radius:6px;padding:12px 16px;font-size:12px;line-height:1.6;box-shadow:0 8px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;}
+.toast strong{color:var(--acc);font-weight:500;}
 @keyframes spin{to{transform:rotate(360deg);}}
 .spin{display:inline-block;animation:spin 1s linear infinite;}
 
@@ -170,7 +179,7 @@ button{font:inherit;color:inherit;}
   .shell{padding:calc(1.5rem + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(3rem + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));}
   .hdr{align-items:flex-start;flex-wrap:nowrap;margin-bottom:1rem;}
   .hdr p{line-height:1.6;}
-  .rbtn{flex-shrink:0;margin-top:6px;}
+  .hbtns{flex-shrink:0;margin-top:6px;}
   .hdr h1{font-size:2.1rem;}
   .hdr p{font-size:10px;}
   .rbtn{padding:8px 12px;}
@@ -212,9 +221,15 @@ button{font:inherit;color:inherit;}
     <h1>Market <em>Wolves</em></h1>
     <p>Fantasy Finance League &nbsp;·&nbsp; 2026 Season &nbsp;·&nbsp; Since Jan 7</p>
   </div>
-  <button class="rbtn" id="rbtn" onclick="load(false)" aria-label="Refresh prices">
-    <span id="ric">&#8635;</span><span class="lbl">Refresh</span>
-  </button>
+  <div class="hbtns">
+    <button class="rbtn nbtn" id="nbtn" onclick="togglePush()" aria-label="Notifications" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="bell" d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/><path class="slash" d="M3 3l18 18"/></svg>
+      <span class="lbl" id="nlbl">Alerts</span>
+    </button>
+    <button class="rbtn" id="rbtn" onclick="load(false)" aria-label="Refresh prices">
+      <span id="ric">&#8635;</span><span class="lbl">Refresh</span>
+    </button>
+  </div>
 </header>
 
 <div class="sbar"><div class="sdot" id="sdot"></div><span id="stxt">Loading prices…</span></div>
@@ -247,6 +262,7 @@ button{font:inherit;color:inherit;}
 </div>
 
 </div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 const PLAYERS=[
   {name:'Jalfery',etfs:[{t:'IEF',name:'iShares 7-10 Year Treasury Bond',w:0.45},{t:'GLD',name:'SPDR Gold Shares',w:0.30},{t:'DBMF',name:'iMGP DBi Managed Futures Strategy',w:0.25}]},
@@ -592,6 +608,63 @@ setInterval(()=>load(false),LIVE_URL?60000:120000);
 // Home-screen apps get suspended in the background; refresh as soon as it comes back.
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load(false);});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW failed',e)));
+
+/* ---------- push notifications (leader changes + final 2026 recap; sent by the Worker) ---------- */
+const VAPID_PUBLIC='BNSBCeV7FU_cDcEXzOzaU5T-4cxt-Phfzd8rWcmZdL_eghYC8Ystzwm5Q9WJGtGcQLe2cU6YXcXYj3ScgES82I0';
+const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isInstalled=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let toastT;
+function toast(html,ms=5000){const t=$('toast');t.innerHTML=html;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms);}
+$('toast').addEventListener('click',()=>$('toast').classList.remove('show'));
+function swReady(){return Promise.race([navigator.serviceWorker.ready,new Promise((_,r)=>setTimeout(()=>r(new Error('service worker not ready')),8000))]);}
+function setPushUI(state){  // 'on' | 'off' | 'blocked'
+  const b=$('nbtn');b.hidden=false;
+  b.classList.toggle('on',state==='on');b.classList.toggle('blocked',state==='blocked');
+  b.setAttribute('aria-pressed',state==='on');
+  $('nlbl').textContent=state==='on'?'Alerts on':'Alerts';
+  b.title=state==='on'?'Notifications on: tap to turn off':state==='blocked'?'Notifications blocked in settings':'Get notified when there\'s a new leader at the close';
+}
+async function initPush(){
+  if(!LIVE_URL)return;                                 // no Worker, nothing can send pushes
+  if(!pushSupported()){if(isIOS&&!isInstalled)setPushUI('off');return;}  // iPhone Safari tab: button explains Add to Home Screen
+  const idle=Notification.permission==='denied'?'blocked':'off';
+  setPushUI(idle);
+  // getRegistration() answers at once on repeat visits (ready waits for the page's load event).
+  try{const reg=await navigator.serviceWorker.getRegistration()||await swReady();if(await reg.pushManager.getSubscription())setPushUI('on');}catch(e){}
+}
+async function togglePush(){
+  if(!pushSupported()){
+    toast(isIOS?'On iPhone, notifications need the app: tap <strong>Share → Add to Home Screen</strong>, open Market Wolves from your Home Screen, then tap the bell.'
+               :'This browser doesn\'t support notifications.',9000);
+    return;
+  }
+  const b=$('nbtn');b.disabled=true;
+  try{
+    const reg=await swReady();
+    const sub=await reg.pushManager.getSubscription();
+    if(sub){  // turn off
+      await fetch(LIVE_URL+'/unsubscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{});
+      await sub.unsubscribe();
+      setPushUI('off');toast('Notifications off.');
+      return;
+    }
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){
+      setPushUI(perm==='denied'?'blocked':'off');
+      if(perm==='denied')toast(isIOS?'Notifications are blocked. Turn them on in <strong>Settings → Notifications → Wolves</strong>.':'Notifications are blocked for this site. Allow them in your browser\'s site settings, then tap the bell again.',9000);
+      return;
+    }
+    const key=Uint8Array.from(atob(VAPID_PUBLIC.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+    const ns=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+    const r=await fetch(LIVE_URL+'/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ns)});
+    if(!r.ok){await ns.unsubscribe().catch(()=>{});throw new Error((await r.json().catch(()=>({}))).error||'HTTP '+r.status);}
+    setPushUI('on');toast('<strong>Notifications on.</strong> You\'ll get a ping when there\'s a new leader at the close, plus the final 2026 recap on Dec 31.',7000);
+  }catch(e){
+    console.warn('push toggle failed',e);toast('Couldn\'t change notifications: '+e.message,8000);
+  }finally{b.disabled=false;}
+}
+initPush();
 </script>
 </body>
 </html>
