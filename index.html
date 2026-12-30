@@ -293,7 +293,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 <header class="hdr">
   <div>
     <h1>Market <em>Wolves</em></h1>
-    <p id="sub">Fantasy Finance League</p>
+    <p>Fantasy Finance League</p>
   </div>
   <div class="hbtns">
     <button class="rbtn nbtn" id="nbtn" onclick="togglePush()" aria-label="Notifications" aria-pressed="false" hidden>
@@ -463,7 +463,6 @@ window.addEventListener('hashchange',()=>{const s=league&&fromHash();if(s)openSe
 function renderSeasons(){
   const tag={pre:'Make picks',live:'Live',done:'Results'};
   $('seasons').innerHTML=league.seasons.map(s=>`<button class="sbtn${s===season?' on':''}" data-season="${s.year}" aria-pressed="${s===season}"><b>${s.year}</b><span>${tag[phase(s)]}</span></button>`).join('');
-  $('sub').textContent=`Fantasy Finance League  ·  ${season.year} Season`;
 }
 
 // Winner, league average and S&P 500 for a finished season. Hidden until the final close is in.
