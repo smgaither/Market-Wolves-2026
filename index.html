@@ -652,7 +652,7 @@ function renderNote(){
   const rf=+(RF*100).toFixed(2)+'%';
   const anyLc=ranked.some(p=>p.n<MIN_SHARPE);
   $('note').innerHTML=`
-  <p>Returns are <strong>total return including dividends</strong>, using dividend-adjusted closing prices from ${longDate(D.dates[0])} to ${D.done?longDate(D.dates[D.n-1]):'the latest trading day'}.
+  <p>Returns are <strong>total return with dividends reinvested</strong>, using dividend-adjusted closing prices from ${longDate(D.dates[0])} to ${D.done?longDate(D.dates[D.n-1]):'the latest trading day'}.
   Portfolio return = Σ weight × ETF return (weights fixed on ${shortDate(D.dates[0])}, i.e. buy and hold). <strong>vs S&amp;P</strong> = portfolio return − S&amp;P 500 (VOO) return.
   ${D.done?'Prices shown are the final closing prices of the season.':'Prices are the latest trade (live) or close. This page refreshes itself.'}</p>
   <p><strong>Beta</strong> = covariance of the portfolio's daily returns with VOO's daily returns ÷ variance of VOO's daily returns.
