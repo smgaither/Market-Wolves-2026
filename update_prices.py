@@ -7,7 +7,7 @@ Each seasons/<year>.json is self-contained: players, weights, dates, cumulative-
 Players come from league.json; if a season lists none, they come from the picks made in the app
 (Worker GET /picks?season=YEAR, readable once the season has started).
 """
-import json, os, sys, datetime as dt, urllib.request
+import json, os, sys, time, datetime as dt, urllib.request
 from zoneinfo import ZoneInfo
 import yfinance as yf
 
@@ -39,8 +39,13 @@ def update(season):
     players = season.get("players") or picks_from_app(year)
     tickers = sorted({e["t"] for p in players for e in p["etfs"]} | {bench})
     # auto_adjust=True -> Close is adjusted for splits AND dividends (total return)
-    df = yf.download(tickers, start=start.isoformat(), end=(end + dt.timedelta(days=1)).isoformat(),
-                     auto_adjust=True, progress=False, group_by="column")["Close"]
+    # One ticker at a time: parallel downloads can fail with "database is locked" in yfinance's cache.
+    for attempt in range(3):
+        df = yf.download(tickers, start=start.isoformat(), end=(end + dt.timedelta(days=1)).isoformat(),
+                         auto_adjust=True, progress=False, group_by="column", threads=False)["Close"]
+        if all(t in df and df[t].notna().any() for t in tickers):
+            break
+        time.sleep(10)
     df = df.dropna(how="all")
     df = df[[d.date() <= end for d in df.index]]
     if df.empty:
