@@ -1,7 +1,7 @@
 {
-  "name": "Market Wolves 2026",
+  "name": "Market Wolves",
   "short_name": "Market Wolves",
-  "description": "2026 Market Wolves fantasy finance leaderboard",
+  "description": "Market Wolves fantasy finance league: picks, live standings and past seasons",
   "start_url": "./",
   "scope": "./",
   "id": "./",

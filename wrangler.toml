@@ -4,7 +4,7 @@ main = "worker.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
 
-# Push subscriptions + notification state (last leader, recap sent).
+# Push subscriptions, notification state (last leader, recap sent) and season picks (pick:YEAR:name).
 [[kv_namespaces]]
 binding = "SUBS"
 id = "fe1bf8b924534102a37dc5ba12caf274"
@@ -15,6 +15,6 @@ VAPID_PUBLIC = "BNSBCeV7FU_cDcEXzOzaU5T-4cxt-Phfzd8rWcmZdL_eghYC8Ystzwm5Q9WJGtGc
 
 [triggers]
 # Once per trading day after the close: 22:00 UTC = 5pm EST / 6pm EDT. Compares the closing #1 with the
-# previous close's #1 (new leader -> notification), and sends the 2026 recap after Dec 31's close.
+# previous close's #1 (new leader -> notification), and sends each season's recap after its final close.
 # Holidays are harmless: no new prices means the same leader, so nothing is sent.
 crons = ["0 22 * * 1-5"]

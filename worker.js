@@ -1,58 +1,91 @@
-// Cloudflare Worker (free tier): returns the same JSON shape as data.json, computed live from Yahoo.
-// Also handles push notifications: POST /subscribe, POST /unsubscribe, and a cron (see wrangler.toml)
-// that runs after each trading day's close: pings subscribers if there's a new leader, and sends the final 2026 recap.
+// Cloudflare Worker (free tier) for Market Wolves. Seasons and players come from league.json on the site.
+//   GET  /?season=YEAR        live prices for a season, same JSON shape as seasons/YEAR.json (no season = 2026, for old app versions)
+//   GET  /etfs?q=TEXT         US-listed ETF search for the picks form
+//   GET  /picks?season=YEAR   who has entered; the ETFs stay sealed until the season starts
+//   POST /picks               save picks {season,name,pin,etfs:[{t,w}]}     POST /picks/load  read your own back {season,name,pin}
+//   POST /subscribe, /unsubscribe   push notifications
+// A cron (see wrangler.toml) runs after each trading day's close: new-leader pings, and each season's final recap.
 // Needs: KV binding SUBS, var VAPID_PUBLIC, secret VAPID_PRIVATE_JWK (see README).
-const START = 1767744000; // 2026-01-07 00:00 UTC
-const TICKERS = ["IEF","GLD","DBMF","SMH","DRIV","AGG","VTEB","SHLD","NLR","AIQ","XBI","XAR","ARGT","ARKK","BETE","TQQQ","VOO"]; // VOO = S&P 500 benchmark
 const CORS = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Content-Type":"application/json"};
-
-// Same players/weights as index.html (source of truth: the league spreadsheet).
-const PLAYERS = [
-  { name: "Jalfery",       etfs: { IEF: 0.45, GLD: 0.30, DBMF: 0.25 } },
-  { name: "Gray Guy",      etfs: { SMH: 0.40, DRIV: 0.35, AGG: 0.25 } },
-  { name: "JPenis",        etfs: { VTEB: 0.40, SHLD: 0.35, NLR: 0.25 } },
-  { name: "Stew",          etfs: { AIQ: 1/3, XBI: 1/3, XAR: 1/3 } },
-  { name: "Chino Bot 4.0", etfs: { ARGT: 0.10, ARKK: 0.40, BETE: 0.50 } },
-  { name: "GarrBear",      etfs: { TQQQ: 1.00 } },
-];
-const SEASON_END = "2026-12-31";                         // last trading day of the season
-const RECAP_AFTER = Date.parse("2026-12-31T21:30:00Z");   // 4:30pm ET on Dec 31
 const SITE = "https://smgaither.github.io/Market-Wolves-2026/";
+const UA = { headers: { "User-Agent": "Mozilla/5.0" } };
+const MAX_ENTRIES = 40, MAX_PIN_FAILS = 8;
 // Only real browser push services may be subscribed (stops the Worker being used to POST anywhere).
 const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
 
-async function one(t) {
-  const now = Math.floor(Date.now()/1000);
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${t}?period1=${START}&period2=${now}&interval=1d&includeAdjustedClose=true`;
-  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
-  if (!r.ok) throw new Error(t + " HTTP " + r.status);
-  const j = await r.json();
-  const res = j.chart.result[0];
-  const adj = res.indicators.adjclose?.[0]?.adjclose || [];
-  const cls = res.indicators.quote[0].close;
-  const map = {};
-  res.timestamp.forEach((ts, i) => {
-    const p = adj[i] ?? cls[i];
-    if (p != null) map[new Date(ts*1000).toISOString().slice(0,10)] = p;
-  });
-  return { map, price: res.meta?.regularMarketPrice ?? null,
-           time: res.meta?.regularMarketTime ?? null,                    // last regular-session trade (unix s)
-           end: res.meta?.currentTradingPeriod?.regular?.end ?? null };  // today's session close (unix s)
+/* ---------- seasons ---------- */
+class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+// New York date and time as sortable strings: "2027-01-04", "16:30".
+function ny(d = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).map(x => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+}
+// Last weekday on or before the season's end date = the final trading day.
+function closeDay(s) {
+  const d = new Date(s.end + "T12:00:00Z");
+  while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+const started = s => !!s.start && ny().date >= s.start;
+
+async function getLeague(env) {
+  let L;
+  try {
+    const r = await fetch((env.SITE || SITE) + "league.json", { cf: { cacheTtl: 300, cacheEverything: true } });
+    if (!r.ok) throw new Error("league.json HTTP " + r.status);
+    L = await r.json();
+    L.fresh = true;
+  } catch (e) {
+    L = await env.SUBS.get("state:league", "json");  // last good copy, saved by the cron
+    if (!L) throw e;
+  }
+  // Once the newest season has ended, next year's opens for picks by itself (same rule as index.html).
+  const top = L.seasons.reduce((a, b) => (b.year > a.year ? b : a));
+  if (ny().date > top.end) L.seasons.push({ year: top.year + 1, start: null, end: `${top.year + 1}-12-31`, rf: null, players: [] });
+  return L;
+}
+function findSeason(L, year) {
+  const s = L.seasons.find(x => x.year === Number(year));
+  if (!s) throw new HttpError(404, "No such season");
+  return s;
 }
 
-async function getData() {
-  const got = await Promise.all(TICKERS.map(one));
-  const maps = got.map(g => g.map), prices = {};
+/* ---------- prices ---------- */
+async function one(t, s) {
+  const p1 = Date.parse(s.start + "T00:00:00Z") / 1000;
+  const p2 = Math.min(Math.floor(Date.now() / 1000), Date.parse(s.end + "T00:00:00Z") / 1000 + 86400 * 1.5);
+  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(t)}?period1=${p1}&period2=${p2}&interval=1d&includeAdjustedClose=true`, UA);
+  if (!r.ok) throw new Error(t + " HTTP " + r.status);
+  const res = (await r.json()).chart.result[0], meta = res.meta || {};
+  const adj = res.indicators.adjclose?.[0]?.adjclose || [], cls = res.indicators.quote[0].close || [];
+  const map = {};
+  let price = null;
+  (res.timestamp || []).forEach((ts, i) => {
+    const d = new Date(ts * 1000).toISOString().slice(0, 10), p = adj[i] ?? cls[i];
+    if (p != null && d <= s.end) { map[d] = p; price = cls[i] ?? p; }
+  });
+  // Yahoo sometimes leaves the newest day blank after the close; its latest quote fills the gap.
+  const time = meta.regularMarketTime ?? null, day = time ? ny(new Date(time * 1000)).date : null;
+  if (meta.regularMarketPrice != null && day >= s.start && day <= s.end) { price = meta.regularMarketPrice; map[day] ??= price; }
+  return { map, price, time, end: meta.currentTradingPeriod?.regular?.end ?? null };  // end = today's session close (unix s)
+}
+
+async function getData(env, L, s) {
+  const bench = L.benchmark.t, players = await getPlayers(env, s);
+  if (!players.length) throw new HttpError(404, "No players in this season");
+  const tickers = [...new Set([...players.flatMap(p => p.etfs.map(e => e.t)), bench])];
+  const got = await Promise.all(tickers.map(t => one(t, s)));
+  const maps = got.map(g => g.map), prices = {}, series = {};
   // Market is open if something traded in the last 15 min and today's session hasn't ended.
   // Uses Yahoo's own times, so weekends, holidays and early closes come out right.
   const nowS = Date.now() / 1000;
   const lastTrade = Math.max(...got.map(g => g.time || 0));
-  const end = got[TICKERS.indexOf("VOO")].end;
+  const end = got[tickers.indexOf(bench)].end;
   const market = { open: nowS - lastTrade < 900 && (!end || nowS < end), lastTrade: new Date(lastTrade * 1000).toISOString() };
-  TICKERS.forEach((t, k) => { if (got[k].price != null) prices[t] = Math.round(got[k].price * 100) / 100; });
   const dates = [...new Set(maps.flatMap(m => Object.keys(m)))].sort();
-  const series = {};
-  TICKERS.forEach((t, k) => {
+  tickers.forEach((t, k) => {
+    if (got[k].price != null) prices[t] = Math.round(got[k].price * 100) / 100;
     let base = null, last = null;
     series[t] = dates.map(d => {
       if (maps[k][d] != null) last = maps[k][d];
@@ -61,32 +94,117 @@ async function getData() {
       return Math.round((last/base - 1)*1e6)/1e6;
     });
   });
-  return { updated: new Date().toISOString(), start: "2026-01-07", dates, series, prices, market };
+  return { year: s.year, start: s.start, end: s.end, rf: s.rf ?? null, updated: new Date().toISOString(), final: false,
+           benchmark: L.benchmark, players, dates, series, prices, market };
 }
 
-/* ---------- standings ---------- */
-// Ranked standings as of the last date on or before the season end (so they freeze after Dec 31).
+/* ---------- picks ---------- */
+const pickKey = (year, name) => `pick:${year}:${name.toLowerCase()}`;
+async function pinHash(salt, pin) {
+  const k = await crypto.subtle.importKey("raw", te.encode(pin), "PBKDF2", false, ["deriveBits"]);
+  return b64u(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: unb64u(salt), iterations: 50000 }, k, 256));
+}
+async function listPicks(env, year) {
+  const { keys } = await env.SUBS.list({ prefix: `pick:${year}:` });
+  const all = await Promise.all(keys.map(k => env.SUBS.get(k.name, "json")));
+  return all.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+}
+// league.json players win; otherwise the picks made in the app, saved as one record once the season is under way.
+async function getPlayers(env, s) {
+  if (s.players?.length) return s.players;
+  if (!started(s)) return [];
+  const key = "state:players" + s.year, saved = await env.SUBS.get(key, "json");
+  if (saved) return saved;
+  const players = (await listPicks(env, s.year)).map(({ name, etfs }) => ({ name, etfs }));
+  const now = ny();  // wait an hour after picks lock, so a last-second entry isn't missed
+  if (players.length && (now.date > s.start || now.time >= "01:00")) await env.SUBS.put(key, JSON.stringify(players));
+  return players;
+}
+async function picksStatus(env, s) {
+  const locked = started(s);
+  if (locked || s.players?.length) return { season: s.year, locked, entries: (await getPlayers(env, s)).map(p => (locked ? p : { name: p.name })) };
+  return { season: s.year, locked, entries: (await listPicks(env, s.year)).map(p => ({ name: p.name })) };
+}
+
+function whoIs(b) {
+  const name = typeof b?.name === "string" ? b.name.trim().replace(/\s+/g, " ") : "", pin = String(b?.pin ?? "");
+  if (!/^[\p{L}\p{N}][\p{L}\p{N} ._'-]{0,19}$/u.test(name)) throw new HttpError(400, "Use a name of up to 20 letters or numbers");
+  if (!/^\d{4,8}$/.test(pin)) throw new HttpError(400, "Your PIN needs 4 to 8 digits");
+  return { name, pin };
+}
+// The saved entry for this name (null if new). Throws unless the PIN matches.
+async function openEntry(env, year, name, pin) {
+  const saved = await env.SUBS.get(pickKey(year, name), "json");
+  if (!saved) return null;
+  const failKey = `fail:${year}:${name.toLowerCase()}`, fails = Number(await env.SUBS.get(failKey)) || 0;
+  if (fails >= MAX_PIN_FAILS) throw new HttpError(429, "Too many wrong PINs. Try again in an hour");
+  if (await pinHash(saved.salt, pin) !== saved.hash) {
+    await env.SUBS.put(failKey, String(fails + 1), { expirationTtl: 3600 });
+    throw new HttpError(403, `"${saved.name}" is already entered with a different PIN`);
+  }
+  return saved;
+}
+async function checkEtf(t) {
+  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(t)}?range=5d&interval=1d`, UA);
+  if (r.status === 404) throw new HttpError(400, t + " wasn't found");
+  if (!r.ok) throw new HttpError(502, `Couldn't check ${t} right now. Try again in a minute`);
+  const m = (await r.json()).chart?.result?.[0]?.meta;
+  if (m?.instrumentType !== "ETF" || m.currency !== "USD") throw new HttpError(400, t + " isn't a US-listed ETF");
+  return String(m.longName || m.shortName || t);
+}
+async function savePicks(env, L, b) {
+  const s = findSeason(L, b?.season), { name, pin } = whoIs(b);
+  if (started(s) || s.players?.length) throw new HttpError(409, `Picks for ${s.year} are locked`);
+  const { minEtfs, maxEtfs } = L.rules, raw = Array.isArray(b.etfs) ? b.etfs : [];
+  if (raw.length < minEtfs || raw.length > maxEtfs) throw new HttpError(400, `Pick ${minEtfs} to ${maxEtfs} ETFs`);
+  const etfs = raw.map(e => ({ t: String(e?.t || "").trim().toUpperCase(), w: Math.round(Number(e?.w) * 1e4) / 1e4 }));
+  if (etfs.some(e => !/^[A-Z][A-Z0-9.-]{0,9}$/.test(e.t))) throw new HttpError(400, "One of those tickers isn't valid");
+  if (new Set(etfs.map(e => e.t)).size < etfs.length) throw new HttpError(400, "Each ETF can only be used once");
+  if (etfs.some(e => !(e.w > 0)) || Math.abs(etfs.reduce((n, e) => n + e.w, 0) - 1) > 0.00005) throw new HttpError(400, "Weights must add up to 100%");
+  const saved = await openEntry(env, s.year, name, pin);
+  if (!saved && (await env.SUBS.list({ prefix: `pick:${s.year}:` })).keys.length >= MAX_ENTRIES) throw new HttpError(409, "The league is full");
+  const names = await Promise.all(etfs.map(e => checkEtf(e.t)));
+  const salt = saved?.salt || b64u(crypto.getRandomValues(new Uint8Array(16)));
+  const entry = { name: saved?.name || name, etfs: etfs.map((e, i) => ({ t: e.t, name: names[i], w: e.w })), salt, hash: saved?.hash || await pinHash(salt, pin),
+                  updated: new Date().toISOString() };
+  await env.SUBS.put(pickKey(s.year, name), JSON.stringify(entry));
+  return { ok: true, name: entry.name, etfs: entry.etfs };
+}
+async function loadPicks(env, L, b) {
+  const s = findSeason(L, b?.season), { name, pin } = whoIs(b), saved = await openEntry(env, s.year, name, pin);
+  if (!saved) throw new HttpError(404, `No picks saved for "${name}"`);
+  return { ok: true, name: saved.name, etfs: saved.etfs };
+}
+async function searchEtfs(q) {
+  if (!q) return [];
+  const r = await fetch(`https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=20&newsCount=0`, UA);
+  if (!r.ok) throw new HttpError(502, "ETF search is unavailable");
+  // Dots mean a foreign listing (e.g. SMH.L).
+  return ((await r.json()).quotes || []).filter(x => x.quoteType === "ETF" && !x.symbol.includes("."))
+    .slice(0, 6).map(x => ({ t: x.symbol, name: x.longname || x.shortname || x.symbol }));
+}
+
+/* ---------- standings + notifications ---------- */
 function standings(d) {
-  let L = d.dates.length - 1;
-  while (L > 0 && d.dates[L] > SEASON_END) L--;
-  const at = t => { const s = d.series[t] || []; for (let i = L; i >= 0; i--) if (s[i] != null) return s[i]; return null; };
-  const ranked = PLAYERS.map(p => {
+  const at = t => (d.series[t] || []).findLast(v => v != null) ?? null;
+  const ranked = d.players.map(p => {
     let pr = 0;
-    for (const [t, w] of Object.entries(p.etfs)) { const r = at(t); if (r == null) return { name: p.name, pr: null }; pr += w * r; }
+    for (const e of p.etfs) { const r = at(e.t); if (r == null) return { name: p.name, pr: null }; pr += e.w * r; }
     return { name: p.name, pr };
   }).filter(p => p.pr != null).sort((a, b) => b.pr - a.pr);
-  return { date: d.dates[L], ranked, spy: at("VOO") };
+  return { date: d.dates.at(-1), ranked, spy: at(d.benchmark.t) };
 }
 const pct = v => (v >= 0 ? "+" : "") + (v * 100).toFixed(2) + "%";
 
-async function checkLeader(env, s, send) {
+async function checkLeader(env, season, s, send) {
   const [lead, second] = s.ranked;
   if (!lead) return;
-  const prev = await env.SUBS.get("state:leader", "json");
-  if (!prev) { await env.SUBS.put("state:leader", JSON.stringify({ name: lead.name })); return; }  // first run: just remember
+  const key = season.year === 2026 ? "state:leader" : "state:leader" + season.year;
+  const prev = await env.SUBS.get(key, "json");
+  if (!prev) { await env.SUBS.put(key, JSON.stringify({ name: lead.name })); return; }  // first run: just remember
   if (prev.name === lead.name) return;
   const old = s.ranked.find(p => p.name === prev.name);
-  await env.SUBS.put("state:leader", JSON.stringify({ name: lead.name }));
+  await env.SUBS.put(key, JSON.stringify({ name: lead.name }));
   await send({
     title: `🐺 ${lead.name} takes the lead`,
     body: `${lead.name} closed ${s.date.slice(5).replace('-', '/')} at #1, ${pct(lead.pr)}` + (old ? `, passing ${old.name} (${pct(old.pr)}).` : ".") +
@@ -95,25 +213,33 @@ async function checkLeader(env, s, send) {
   });
 }
 
-async function checkRecap(env, s, send) {
-  if (Date.now() < RECAP_AFTER || s.date < SEASON_END) return;  // need the Dec 31 close in the data
-  if (await env.SUBS.get("state:recap2026")) return;
-  await env.SUBS.put("state:recap2026", new Date().toISOString());  // mark first so a retry never double-sends
+async function checkRecap(env, season, s, send) {
+  const last = closeDay(season), now = ny(), key = "state:recap" + season.year;
+  if (s.date < last || (now.date === last && now.time < "16:30")) return;  // need the final close in the data
+  if (!s.ranked.length || await env.SUBS.get(key)) return;
+  await env.SUBS.put(key, new Date().toISOString());  // mark first so a retry never double-sends
   const medal = ["🥇", "🥈", "🥉"];
   const lines = s.ranked.map((p, i) => `${medal[i] || (i + 1) + "."} ${p.name} ${pct(p.pr)}`);
   const beat = s.spy == null ? null : s.ranked.filter(p => p.pr > s.spy).length;
   await send({
-    title: `🏆 ${s.ranked[0].name} wins Market Wolves 2026!`,
+    title: `🏆 ${s.ranked[0].name} wins Market Wolves ${season.year}!`,
     body: lines.join("\n") + (s.spy == null ? "" : `\nS&P 500 ${pct(s.spy)} · ${beat} of ${s.ranked.length} beat it`),
-    tag: "recap-2026",
+    tag: "recap-" + season.year,
   });
 }
 
 async function runChecks(env) {
-  const s = standings(await getData());
+  const L = await getLeague(env);
+  if (L.fresh) await env.SUBS.put("state:league", JSON.stringify(await (await fetch((env.SITE || SITE) + "league.json")).json()));
   const send = msg => broadcast(env, msg);
-  await checkLeader(env, s, send);
-  await checkRecap(env, s, send);
+  for (const season of L.seasons.filter(started)) {
+    if (await env.SUBS.get("state:recap" + season.year)) continue;  // season is over and announced
+    try {
+      const s = standings(await getData(env, L, season));
+      await checkLeader(env, season, s, send);
+      await checkRecap(env, season, s, send);
+    } catch (e) { console.warn("checks failed for " + season.year, e); }
+  }
 }
 
 /* ---------- subscriptions ---------- */
@@ -196,7 +322,7 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 export default {
   async fetch(req, env, ctx) {
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
-    const path = new URL(req.url).pathname;
+    const url = new URL(req.url), path = url.pathname;
 
     if (req.method === "POST" && (path === "/subscribe" || path === "/unsubscribe")) {
       let sub;
@@ -209,21 +335,41 @@ export default {
       if (!validSub(sub)) return json({ error: "invalid subscription" }, 400);
       const clean = { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } };
       const r = await webPush(env, clean, { title: "Notifications on 🐺", tag: "welcome",
-        body: "You'll get a ping when there's a new leader at the close, plus the final 2026 recap on Dec 31." }).catch(e => ({ ok: false, status: 0, text: async () => String(e) }));
+        body: "You'll get a ping when there's a new leader at the close, plus the final standings when the season ends." }).catch(e => ({ ok: false, status: 0, text: async () => String(e) }));
       if (!r.ok) return json({ error: `push service said ${r.status}: ${(await r.text()).slice(0, 200)}` }, 502);
       await env.SUBS.put(await subKey(clean.endpoint), JSON.stringify(clean));
       return json({ ok: true });
     }
 
-    const cache = caches.default, key = new Request(new URL(req.url).origin + "/cached");
-    const hit = await cache.match(key);
-    if (hit) return hit;
-    try {
-      const resp = new Response(JSON.stringify(await getData()), { headers: { ...CORS, "Cache-Control": "public, max-age=60" } });
-      ctx.waitUntil(cache.put(key, resp.clone()));
+    const cache = caches.default, cacheKey = p => new Request(url.origin + p);
+    const cached = async (p, maxAge, make) => {
+      const hit = await cache.match(cacheKey(p));
+      if (hit) return hit;
+      const resp = new Response(JSON.stringify(await make()), { headers: { ...CORS, "Cache-Control": "public, max-age=" + maxAge } });
+      ctx.waitUntil(cache.put(cacheKey(p), resp.clone()));
       return resp;
+    };
+    try {
+      if (req.method === "POST") {
+        if (path !== "/picks" && path !== "/picks/load") return json({ error: "Not found" }, 404);
+        const body = await req.json().catch(() => { throw new HttpError(400, "bad json"); });
+        const L = await getLeague(env);
+        if (path === "/picks/load") return json(await loadPicks(env, L, body));
+        const out = await savePicks(env, L, body);
+        await cache.delete(cacheKey("/cached/picks/" + Number(body.season)));
+        return json(out);
+      }
+      if (path === "/etfs") {
+        const q = (url.searchParams.get("q") || "").trim().toLowerCase().slice(0, 40);
+        return await cached("/cached/etfs/" + encodeURIComponent(q), 86400, () => searchEtfs(q));
+      }
+      const L = await getLeague(env), s = findSeason(L, url.searchParams.get("season") || 2026);
+      if (path === "/picks") return await cached("/cached/picks/" + s.year, 30, () => picksStatus(env, s));
+      if (path !== "/") return json({ error: "Not found" }, 404);
+      if (!started(s)) return json({ error: `The ${s.year} season hasn't started` }, 404);
+      return await cached("/cached/data/" + s.year, 60, () => getData(env, L, s));
     } catch (e) {
-      return new Response(JSON.stringify({ error: String(e) }), { status: 502, headers: CORS });
+      return json({ error: e instanceof HttpError ? e.message : String(e) }, e.status || 502);
     }
   },
 

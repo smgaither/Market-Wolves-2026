@@ -1,32 +1,34 @@
-# Market Wolves 2026 – update speed
+# Market Wolves
 
-## Layer 1 (automatic, no setup): GitHub Action every 5 minutes
-Runs every 5 min during US market hours, Mon-Fri (GitHub's minimum; runs can start a few minutes late).
-Page re-reads data.json every 2 minutes. Typical lag: 5-15 minutes.
+Fantasy finance league: pick ETFs, set weights, highest total return at year end wins.
+Site: https://smgaither.github.io/Market-Wolves-2026/ (keep the repo name; renaming it changes this address and breaks installed apps)
 
-## Layer 2 (optional, ~5 min setup): Cloudflare Worker for ~1-minute data
-1. Free account at dash.cloudflare.com -> Workers & Pages -> Create -> Worker -> name it `market-wolves`.
-2. Edit code, paste all of worker.js, Deploy.
-3. Copy the URL (https://market-wolves.<you>.workers.dev).
-4. In index.html set: const LIVE_URL='https://market-wolves.<you>.workers.dev';  and commit.
-The Worker caches 60s (free plan: 100k requests/day). Page refreshes every 60s. If the Worker ever fails, the page falls back to data.json automatically.
+## Running a season
+Everything about a season is in `league.json`.
+
+1. **Picks** open by themselves once the previous season ends. Players enter in the app (name, PIN, up to 3 ETFs). Picks stay sealed until the start date.
+2. **Start it**: set `"start": "YYYY-MM-DD"` for that year and push. Picks lock at midnight New York time that day, everyone's are revealed, and returns count from that day's close. Set `rf` to the current 3-month T-bill rate (e.g. 0.036). Use a trading day.
+   If the year isn't in `league.json` yet, copy the newest entry and change the year, dates and `"players": []`.
+3. **Finish**: nothing to do. After the last close the winner banner appears, the season becomes an archive, and next year opens for picks.
+
+To enter players by hand, fill in `players` for the season (same format as 2026). That list replaces picks made in the app.
+Remove an entry: `npx wrangler kv key delete --binding SUBS --remote "pick:2027:name in lowercase"`.
+Forgotten PIN: remove the entry and have them enter again.
+`rules.minEtfs` / `rules.maxEtfs` set how many ETFs a player can hold.
+
+## Data
+- `seasons/YEAR.json` is the full record of a season: players, weights, daily returns, last prices. Don't delete these.
+- `update_prices.py` (GitHub Action, every 5 min in market hours) updates seasons in progress. A few days after a season ends it marks the file `"final": true` and never writes it again. It also refuses to replace a file with fewer days of data.
+- `worker.js` (Cloudflare Worker) serves ~1-minute live prices, stores picks, searches ETFs and sends notifications. If it's down, the page falls back to the season file. It reads `league.json` from the live site, so push the site before deploying it: `npx wrangler deploy`.
 
 ## Install as an app (PWA)
-- iPhone (Safari): open the site -> Share -> Add to Home Screen.
-- Android (Chrome): open the site -> menu -> Install app (or Add to Home screen).
-- Desktop Chrome/Edge: click the install icon in the address bar.
-The app always fetches fresh prices when online and shows the last loaded prices when offline (sw.js).
+- iPhone (Safari): Share -> Add to Home Screen. Android (Chrome): menu -> Install app. Desktop Chrome/Edge: install icon in the address bar.
+- Shows fresh prices when online and the last loaded data when offline (`sw.js`).
 
-## Push notifications (leader changes + final 2026 recap)
-Sent by the Cloudflare Worker; the bell button in the app header turns them on/off per device.
-- iPhone: only works in the installed app (iOS 16.4+): Share -> Add to Home Screen, open it from the Home Screen, tap the bell.
-- Android / desktop: tap the bell in the browser or installed app.
-How it works: POST /subscribe stores the browser's push subscription in Workers KV (binding SUBS) and sends a confirmation push.
-A cron (wrangler.toml) runs once per trading day after the close (22:00 UTC); if the closing #1 differs from the previous close's #1, it pushes to everyone.
-After the Dec 31, 2026 close it sends the final standings once (state key `state:recap2026`). Standings freeze at Dec 31.
-Setup (already done once; repeat only if keys are lost):
-1. `npx wrangler kv namespace create SUBS` -> put the id in wrangler.toml.
-2. Generate a P-256 VAPID key pair. Public key (base64url, uncompressed) -> VAPID_PUBLIC in wrangler.toml and index.html.
-   Private key as JWK -> `npx wrangler secret put VAPID_PRIVATE_JWK`.
-3. `npx wrangler deploy`.
-Changing the VAPID key invalidates every existing subscription (everyone must tap the bell again).
+## Push notifications
+The bell button turns them on per device (on iPhone, only in the installed app, iOS 16.4+).
+A cron (`wrangler.toml`, 22:00 UTC on weekdays) announces a new #1 after the close, and the final standings once per season.
+Setup, only if keys are lost:
+1. `npx wrangler kv namespace create SUBS` -> put the id in wrangler.toml (picks live here too).
+2. Generate a P-256 VAPID key pair. Public key -> VAPID_PUBLIC in wrangler.toml and index.html. Private key as JWK -> `npx wrangler secret put VAPID_PRIVATE_JWK`.
+3. `npx wrangler deploy`. Changing the key invalidates every subscription.

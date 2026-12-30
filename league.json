@@ -1,0 +1,44 @@
+{
+  "name": "Market Wolves",
+  "benchmark": { "t": "VOO", "name": "S&P 500 (VOO)" },
+  "rules": { "minEtfs": 1, "maxEtfs": 3 },
+  "seasons": [
+    {
+      "year": 2027,
+      "start": "2027-01-04",
+      "end": "2027-12-31",
+      "rf": null,
+      "players": []
+    },
+    {
+      "year": 2026,
+      "start": "2026-01-07",
+      "end": "2026-12-31",
+      "rf": 0.036,
+      "players": [
+        { "name": "Jalfery", "etfs": [
+          { "t": "IEF", "name": "iShares 7-10 Year Treasury Bond", "w": 0.45 },
+          { "t": "GLD", "name": "SPDR Gold Shares", "w": 0.30 },
+          { "t": "DBMF", "name": "iMGP DBi Managed Futures Strategy", "w": 0.25 } ] },
+        { "name": "Gray Guy", "etfs": [
+          { "t": "SMH", "name": "VanEck Semiconductor ETF", "w": 0.40 },
+          { "t": "DRIV", "name": "Global X Autonomous & Electric Vehicles", "w": 0.35 },
+          { "t": "AGG", "name": "iShares Core U.S. Aggregate Bond", "w": 0.25 } ] },
+        { "name": "JPenis", "etfs": [
+          { "t": "VTEB", "name": "Vanguard Tax-Exempt Bond Index", "w": 0.40 },
+          { "t": "SHLD", "name": "Global X Defense Tech ETF", "w": 0.35 },
+          { "t": "NLR", "name": "VanEck Uranium and Nuclear ETF", "w": 0.25 } ] },
+        { "name": "Stew", "etfs": [
+          { "t": "AIQ", "name": "Global X AI & Technology ETF", "w": 0.333333 },
+          { "t": "XBI", "name": "SPDR S&P Biotech", "w": 0.333333 },
+          { "t": "XAR", "name": "SPDR S&P Aerospace & Defense", "w": 0.333334 } ] },
+        { "name": "Chino Bot 4.0", "etfs": [
+          { "t": "ARGT", "name": "Global X MSCI Argentina ETF", "w": 0.10 },
+          { "t": "ARKK", "name": "ARK Innovation ETF", "w": 0.40 },
+          { "t": "BETE", "name": "ProShares Bitcoin & Ether Equal Weight", "w": 0.50 } ] },
+        { "name": "GarrBear", "etfs": [
+          { "t": "TQQQ", "name": "ProShares UltraPro QQQ", "w": 1.00 } ] }
+      ]
+    }
+  ]
+}

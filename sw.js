@@ -1,8 +1,8 @@
 // Market Wolves service worker.
 // Page + data: network first (always fresh when online), cached copy when offline.
 // Fonts / Chart.js: cache first (they never change at a given URL).
-const CACHE = 'mw-v2';
-const SHELL = ['./', 'index.html', 'manifest.json', 'icons/icon-192.png'];
+const CACHE = 'mw-v3';
+const SHELL = ['./', 'index.html', 'manifest.json', 'league.json', 'seasons/2026.json', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -31,8 +31,8 @@ self.addEventListener('fetch', e => {
   }
 
   if (sameOrigin) {
-    // data.json is requested with a ?timestamp; store it under one key so the latest copy is reused offline.
-    const key = url.pathname.endsWith('data.json') ? new Request(url.origin + url.pathname) : req;
+    // League and season files are requested with a ?timestamp; store each under one key so the latest copy is reused offline.
+    const key = /\/(league|seasons\/\d+)\.json$/.test(url.pathname) ? new Request(url.origin + url.pathname) : req;
     e.respondWith(fetch(req).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
       return res;

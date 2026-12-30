@@ -11,7 +11,8 @@
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="Wolves"/>
-<title>Market Wolves 2026</title>
+<title>Market Wolves</title>
+<meta name="description" content="Fantasy finance league: pick your ETFs, set your weights, beat the pack."/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,500;0,700;1,300&display=swap" rel="stylesheet"/>
@@ -170,10 +171,77 @@ button{font:inherit;color:inherit;}
 .note strong{color:var(--txt);font-weight:500;}
 .note .lc{vertical-align:baseline;margin:0;}
 
+/* season switcher */
+[hidden]{display:none!important;}
+.seasons{display:flex;gap:8px;margin-bottom:1.25rem;overflow-x:auto;scrollbar-width:none;}
+.seasons::-webkit-scrollbar{display:none;}
+.sbtn{flex-shrink:0;display:flex;align-items:baseline;gap:9px;background:none;border:1px solid var(--bdr);border-radius:6px;padding:9px 14px;color:var(--mut);cursor:pointer;transition:color .15s,border-color .15s;}
+.sbtn b{font-family:'Fraunces',Georgia,serif;font-size:1.1rem;font-weight:500;}
+.sbtn span{font-size:11px;}
+.sbtn:hover{color:var(--txt);border-color:var(--bdr2);}
+.sbtn.on{background:var(--surf2);border-color:var(--acc);color:var(--txt);}
+.sbtn.on b{color:var(--acc);}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px;}
+
+/* champion banner */
+.champ{border:1px solid rgba(212,168,67,.45);border-radius:8px;background:linear-gradient(100deg,rgba(212,168,67,.16),rgba(212,168,67,.03) 60%),var(--surf);padding:24px;margin-bottom:1.75rem;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px 32px;align-items:center;}
+.champ h2{font-family:'Fraunces',Georgia,serif;font-weight:700;font-size:2.3rem;line-height:1.1;letter-spacing:-.02em;color:var(--gld);overflow-wrap:anywhere;}
+.champ h2 em{font-weight:300;color:var(--txt);}
+.champ .cp{font-size:12px;color:var(--txt);line-height:1.7;margin-top:8px;}
+.cnums{display:grid;grid-template-columns:repeat(3,auto);gap:16px;justify-content:space-between;}
+.cnums dt{font-size:11px;color:var(--mut);margin-bottom:4px;}
+.cnums dd{font-family:'Fraunces',Georgia,serif;font-size:1.35rem;font-weight:500;white-space:nowrap;}
+.link{background:none;border:0;color:var(--acc);cursor:pointer;font-size:12px;text-decoration:underline;text-underline-offset:4px;padding:6px 0;}
+.champ .link{margin-top:6px;}
+
+/* pre-season */
+.phero{padding:.5rem 0 2rem;max-width:44rem;}
+.phero h2{font-family:'Fraunces',Georgia,serif;font-weight:500;font-size:2.3rem;line-height:1.12;letter-spacing:-.02em;text-wrap:balance;}
+.phero p{color:var(--mut);font-size:13px;line-height:1.7;margin-top:12px;}
+.phero strong{color:var(--txt);font-weight:500;}
+.pgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px;align-items:start;}
+.panel{background:var(--surf);border:1px solid var(--bdr);border-radius:8px;padding:22px;}
+.pgrid h3{font-family:'Fraunces',Georgia,serif;font-weight:500;font-size:1.3rem;margin-bottom:6px;}
+.hint{color:var(--mut);font-size:12px;line-height:1.6;}
+.slots{margin:18px 0 14px;display:grid;gap:10px;}
+.slot{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:10px;position:relative;}
+.fld{display:block;font-size:11px;color:var(--mut);}
+.inp{width:100%;margin-top:5px;background:var(--bg);border:1px solid var(--bdr2);border-radius:5px;color:var(--txt);font:inherit;font-size:16px;padding:10px 12px;min-width:0;}
+.inp::placeholder{color:var(--mut);opacity:.8;}
+.wt{position:relative;display:block;}
+.wt .inp{padding-right:28px;text-align:right;}
+.wt i{position:absolute;right:11px;bottom:12px;font-style:normal;font-size:14px;color:var(--mut);}
+.ename{grid-column:1/-1;font-size:11px;color:var(--mut);margin-top:-4px;min-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sugg{position:absolute;left:0;right:0;top:66px;z-index:20;background:var(--surf2);border:1px solid var(--bdr2);border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.5);overflow:hidden;}
+.sugg button{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;width:100%;background:none;border:0;text-align:left;padding:11px 12px;font-size:12px;cursor:pointer;}
+.sugg button span{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sugg button:hover,.sugg button.on{background:rgba(181,209,139,.12);}
+.alloc{display:flex;height:10px;border-radius:3px;overflow:hidden;background:var(--bg);}
+.alloc i{height:100%;transition:width .2s;}
+.atot{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);margin:6px 0 16px;}
+.atot .good{color:var(--grn);}
+.who2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px;margin-bottom:6px;}
+.pbtn{width:100%;margin-top:16px;background:var(--acc);color:#14180f;border:0;border-radius:5px;padding:14px;font-size:14px;font-weight:500;cursor:pointer;}
+.pbtn:hover{background:#c5df9d;}
+.pbtn:disabled{opacity:.45;cursor:not-allowed;}
+.ferr{color:var(--red);font-size:12px;line-height:1.6;margin-top:12px;}
+.center{text-align:center;margin-top:8px;}
+.mine{list-style:none;margin:16px 0;}
+.mine li{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:10px;padding:12px 0;border-top:1px solid var(--bdr);font-size:13px;}
+.mine li span{color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.side>section+section{margin-top:28px;}
+.ents{list-style:none;margin-top:10px;}
+.ents li{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--bdr);font-size:13px;}
+.ents li span:last-child{margin-left:auto;font-size:11px;color:var(--mut);}
+.rules{margin:10px 0 0 1.1em;font-size:12px;line-height:1.7;color:var(--mut);}
+.rules li+li{margin-top:6px;}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
+
 /* phone */
 @media (max-width:720px){
   .cgrid{grid-template-columns:1fr;}
   .metrics{grid-template-columns:1fr 1fr;}
+  .champ,.pgrid{grid-template-columns:minmax(0,1fr);}
 }
 @media (max-width:560px){
   .shell{padding:calc(1.5rem + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(3rem + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));}
@@ -210,6 +278,12 @@ button{font:inherit;color:inherit;}
   .rtbl{min-width:430px;}
   .rtbl td{font-size:11px;}
   .hgrid{grid-template-columns:1fr;}
+  .champ{padding:18px;}
+  .champ h2,.phero h2{font-size:1.85rem;}
+  .cnums{gap:10px;}
+  .cnums dd{font-size:1.1rem;}
+  .panel{padding:16px;}
+  .slot{grid-template-columns:minmax(0,1fr) 92px;}
 }
 </style>
 </head>
@@ -219,22 +293,27 @@ button{font:inherit;color:inherit;}
 <header class="hdr">
   <div>
     <h1>Market <em>Wolves</em></h1>
-    <p>Fantasy Finance League &nbsp;·&nbsp; 2026 Season &nbsp;·&nbsp; Since Jan 7</p>
+    <p id="sub">Fantasy Finance League</p>
   </div>
   <div class="hbtns">
     <button class="rbtn nbtn" id="nbtn" onclick="togglePush()" aria-label="Notifications" aria-pressed="false" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="bell" d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/><path class="slash" d="M3 3l18 18"/></svg>
       <span class="lbl" id="nlbl">Alerts</span>
     </button>
-    <button class="rbtn" id="rbtn" onclick="load(false)" aria-label="Refresh prices">
+    <button class="rbtn" id="rbtn" onclick="load(false)" aria-label="Refresh">
       <span id="ric">&#8635;</span><span class="lbl">Refresh</span>
     </button>
   </div>
 </header>
 
+<nav class="seasons" id="seasons" aria-label="Season"></nav>
+
 <div class="sbar"><div class="sdot" id="sdot"></div><span id="stxt">Loading prices…</span></div>
 <div class="ebox" id="ebox" style="display:none;"></div>
 
+<div id="banner"></div>
+
+<main id="season">
 <div class="metrics" id="metrics">
   <div class="metric"><div class="mlbl">Leader</div><span class="skel" style="height:24px;width:75%;"></span></div>
   <div class="metric bench"><div class="mlbl">S&amp;P 500 (VOO)</div><span class="skel" style="height:24px;width:55%;"></span></div>
@@ -256,31 +335,20 @@ button{font:inherit;color:inherit;}
 <section class="view" id="vch"></section>
 <section class="view" id="vhd"></section>
 
-<div class="note" id="note">
-  <p>Returns are <strong>total return including dividends</strong>, using dividend-adjusted closing prices from Jan 7, 2026 to the latest trading day.
-  Portfolio return = Σ weight × ETF return. Prices update every few minutes during market hours; this page refreshes itself.</p>
-</div>
+<div class="note" id="note"></div>
+</main>
+
+<main id="pre" hidden></main>
 
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
-const PLAYERS=[
-  {name:'Jalfery',etfs:[{t:'IEF',name:'iShares 7-10 Year Treasury Bond',w:0.45},{t:'GLD',name:'SPDR Gold Shares',w:0.30},{t:'DBMF',name:'iMGP DBi Managed Futures Strategy',w:0.25}]},
-  {name:'Gray Guy',etfs:[{t:'SMH',name:'VanEck Semiconductor ETF',w:0.40},{t:'DRIV',name:'Global X Autonomous & Electric Vehicles',w:0.35},{t:'AGG',name:'iShares Core U.S. Aggregate Bond',w:0.25}]},
-  {name:'JPenis',etfs:[{t:'VTEB',name:'Vanguard Tax-Exempt Bond Index',w:0.40},{t:'SHLD',name:'Global X Defense Tech ETF',w:0.35},{t:'NLR',name:'VanEck Uranium and Nuclear ETF',w:0.25}]},
-  {name:'Stew',etfs:[{t:'AIQ',name:'Global X AI & Technology ETF',w:1/3},{t:'XBI',name:'SPDR S&P Biotech',w:1/3},{t:'XAR',name:'SPDR S&P Aerospace & Defense',w:1/3}]},
-  {name:'Chino Bot 4.0',etfs:[{t:'ARGT',name:'Global X MSCI Argentina ETF',w:0.10},{t:'ARKK',name:'ARK Innovation ETF',w:0.40},{t:'BETE',name:'ProShares Bitcoin & Ether Equal Weight',w:0.50}]},
-  {name:'GarrBear',etfs:[{t:'TQQQ',name:'ProShares UltraPro QQQ',w:1.00}]},
-];
-// Benchmark: shown alongside players but never ranked.
-const BENCH={t:'VOO',name:'S&P 500 (VOO)',color:'#c9cbb8'};
+// Seasons, players and weights live in league.json (see README). These are filled in for the season on screen.
+let PLAYERS=[],BENCH={t:'VOO',name:'S&P 500 (VOO)',color:'#c9cbb8'},RF=0.036;  // RF = annual risk-free rate
 // Colors are tied to the player (not the rank) so they stay put when the standings change.
-const PAL=['#7ecb8f','#8fbbca','#d4a843','#e07b6a','#b5a8e0','#e58fc4'];
-const AVBG=['#1a2e1a','#1e2530','#2a2010','#2a1a1a','#1e1a2a','#2a1a25'];
-PLAYERS.forEach((p,i)=>{p.color=PAL[i];p.bg=AVBG[i];});
+const PAL=['#7ecb8f','#8fbbca','#d4a843','#e07b6a','#b5a8e0','#e58fc4','#5fc4b8','#d99a5b','#9fb0e8','#c7d45f','#c98a8a','#a3a895'];
 
 // Risk settings
-const RF=0.036;              // annual risk-free rate: 3-month T-bill on Jan 7, 2026
 const TD=252;                // trading days per year
 const MIN_BETA=60, MIN_SHARPE=120;  // below this many daily returns, flag as low-confidence
 
@@ -288,6 +356,8 @@ const MIN_BETA=60, MIN_SHARPE=120;  // below this many daily returns, flag as lo
 const LIVE_URL='https://market-wolves.arket--olves-2026.workers.dev';
 
 const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const wt=w=>+(w*100).toFixed(1)+'%';
 const ok=v=>v!=null&&!isNaN(v);
 const fmt=v=>!ok(v)?'—':(v>=0?'+':'')+(v*100).toFixed(2)+'%';
 const num=v=>!ok(v)?'—':v.toFixed(2);
@@ -296,24 +366,119 @@ const rc=v=>!ok(v)?'neu':v>=0?'pos':'neg';
 const ini=n=>n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
 const isPhone=()=>window.matchMedia('(max-width:560px)').matches;
 
-let range='YTD';  // returns-chart window; kept across refreshes
-const RANGES={'1M':1,'3M':3,'6M':6,'YTD':null};  // months back from the latest date
+let range='All';  // returns-chart window; kept across refreshes
+const RANGES={'1M':1,'3M':3,'6M':6,'All':null};  // months back from the latest date
 let D=null,ranked=[],bench=null,rets={},dayRets={},prices={},nDays=0,activeTab='lb',charts={},hidden=new Set(),openCards=new Set();
 
 /* ---------- data ---------- */
 async function getJSON(u,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(j.error)throw new Error(j.error);return j}finally{clearTimeout(t)}}
-let busy=false;
-async function load(first){
-  if(busy)return;busy=true;setBusy(true);
+
+/* ---------- seasons ---------- */
+let league=null,season=null,loaded={},loadId=0;  // loaded: year -> last good season data
+const longDate=s=>new Date(s+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+const shortDate=s=>new Date(s+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+// New York date and time as sortable strings: "2027-01-04", "16:30".
+function ny(){
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  return{date:`${p.year}-${p.month}-${p.day}`,time:`${p.hour}:${p.minute}`};
+}
+// Last weekday on or before the season's end date = the final trading day.
+function closeDay(s){const d=new Date(s.end+'T12:00:00Z');while([0,6].includes(d.getUTCDay()))d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10);}
+// "January 4th"
+const ordDate=s=>{const n=+s.slice(8),o=n>10&&n<14?'th':['th','st','nd','rd'][n%10]||'th';return new Date(s+'T12:00:00').toLocaleDateString('en-US',{month:'long'})+` ${n}${o}`;};
+// Jan 1 is a market holiday (observed Jan 2 when it falls on a Sunday), then the first weekday.
+function firstTradingDay(y){const d=new Date(Date.UTC(y,0,2));if(d.getUTCDay()===1)d.setUTCDate(3);while([0,6].includes(d.getUTCDay()))d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10);}
+// 'pre' (taking picks) -> 'live' -> 'done' (from 4:15pm New York time on the final trading day)
+function phase(s){
+  const n=ny(),c=closeDay(s);
+  if(!s.start||n.date<s.start)return'pre';
+  return n.date>c||(n.date===c&&n.time>='16:15')?'done':'live';
+}
+const settled=(s,d)=>!!d&&phase(s)==='done'&&(d.final||d.dates[d.dates.length-1]>=closeDay(s));
+function setLeague(L){
+  L.seasons.sort((a,b)=>b.year-a.year);
+  // Once the newest season has ended, next year's opens for picks by itself (same rule as worker.js).
+  const top=L.seasons[0];
+  if(ny().date>top.end)L.seasons.unshift({year:top.year+1,start:null,end:`${top.year+1}-12-31`,rf:null,players:[]});
+  league=L;BENCH={...L.benchmark,color:'#c9cbb8'};
+  if(season)season=L.seasons.find(s=>s.year===season.year)||null;
+}
+const fromHash=()=>league.seasons.find(s=>'#'+s.year===location.hash);
+const defaultSeason=()=>league.seasons.find(s=>phase(s)==='live')||league.seasons[0];
+const lastDone=()=>league.seasons.find(s=>phase(s)==='done');
+
+async function fetchSeason(s){
+  const file=()=>getJSON(`seasons/${s.year}.json?${Date.now()}`,10000);
+  const live=async()=>{const d=await getJSON(`${LIVE_URL}/?season=${s.year}`,10000);if(!d.series||!d.series[BENCH.t])throw new Error('bad live feed');return d;};
   let d=null;
+  if(phase(s)==='done'){  // the archive file is the record; ask the live feed only if the last close isn't in it yet
+    d=await file().catch(()=>null);
+    if(!settled(s,d)&&LIVE_URL){const l=await live().catch(()=>null);if(l&&(!d||l.dates[l.dates.length-1]>d.dates[d.dates.length-1]))d=l;}
+    if(!d&&!loaded[s.year])throw new Error('season data unavailable');
+  }else{
+    if(LIVE_URL)d=await live().catch(e=>{console.warn('live feed failed, using the saved file',e);return null;});
+    if(!d)d=await file();
+  }
+  if(d){if(!d.players)d.players=s.players;loaded[s.year]=d;}
+  return loaded[s.year];
+}
+
+async function load(first){
+  const id=++loadId;setBusy(true);
   try{
-    if(LIVE_URL){try{d=await getJSON(LIVE_URL,10000);if(!d.series||!d.series[BENCH.t])d=null;}catch(e){console.warn('live feed failed, using data.json',e)}}
-    if(!d){try{d=await getJSON('data.json?'+Date.now(),10000)}catch(e){
-      if(first||!D){setStatus('err','Failed to load');showErr('Could not load data.json: '+e.message+'. If this is first setup, run the "Update prices" workflow from the repo Actions tab.');}
-      else setStatus('err','Refresh failed · showing last data');
-      return;}}
-    hideErr();prepare(d);renderAll();
-  }finally{busy=false;setBusy(false);}
+    try{setLeague(await getJSON('league.json?'+Date.now(),10000));}
+    catch(e){if(!league)throw e;}
+    if(id!==loadId)return;
+    if(!season)season=fromHash()||defaultSeason();
+    renderSeasons();
+    const s=season,ph=phase(s);
+    $('pre').hidden=ph!=='pre';$('season').hidden=ph==='pre';
+    if(ph==='pre'){
+      setStatus('',s.start?`Picks are locked in on ${s.start===firstTradingDay(s.year)?`the first trading day of ${s.year}, `:''}${ordDate(s.start)}`:'Picks are open');
+      renderPre(s);hideErr();
+      const prev=lastDone();
+      await Promise.all([loadEntries(s),prev?fetchSeason(prev).then(d=>{if(id===loadId)renderBanner(prev,d,true);}).catch(()=>{}):$('banner').replaceChildren()]);
+      return;
+    }
+    const d=await fetchSeason(s);
+    if(id!==loadId)return;
+    hideErr();prepare(d,s);renderAll();
+  }catch(e){
+    if(id!==loadId)return;
+    if(!D||!season||D.year!==season.year){setStatus('err','Failed to load');showErr('Could not load the season: '+e.message+'. Check your connection and tap refresh.');}
+    else setStatus('err','Refresh failed · showing last data');
+  }finally{if(id===loadId)setBusy(false);}
+}
+function openSeason(year){
+  const s=league.seasons.find(x=>x.year===year);if(!s||s===season)return;
+  season=s;hidden.clear();openCards.clear();range='All';
+  history.replaceState(null,'','#'+year);
+  $('banner').replaceChildren();
+  if(loaded[year]&&phase(s)!=='pre'){$('pre').hidden=true;$('season').hidden=false;prepare(loaded[year],s);renderAll();}  // instant switch, then refresh
+  window.scrollTo(0,0);load(false);
+}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-season]');if(b)openSeason(+b.dataset.season);});
+window.addEventListener('hashchange',()=>{const s=league&&fromHash();if(s)openSeason(s.year);});
+
+function renderSeasons(){
+  const tag={pre:'Make picks',live:'Live',done:'Results'};
+  $('seasons').innerHTML=league.seasons.map(s=>`<button class="sbtn${s===season?' on':''}" data-season="${s.year}" aria-pressed="${s===season}"><b>${s.year}</b><span>${tag[phase(s)]}</span></button>`).join('');
+  $('sub').textContent=`Fantasy Finance League  ·  ${season.year} Season`;
+}
+
+// Winner, league average and S&P 500 for a finished season. Hidden until the final close is in.
+function renderBanner(s,d,link){
+  if(!settled(s,d)){$('banner').replaceChildren();return;}
+  const at=t=>(d.series[t]||[]).filter(ok).pop();
+  const r=d.players.map(p=>({name:p.name,pr:p.etfs.reduce((v,e)=>v+e.w*at(e.t),0)})).filter(p=>ok(p.pr)).sort((a,b)=>b.pr-a.pr);
+  if(!r.length)return;
+  const spy=at(BENCH.t),avg=r.reduce((v,p)=>v+p.pr,0)/r.length,beat=r.filter(p=>p.pr>spy).length;
+  $('banner').innerHTML=`<section class="champ" aria-label="${s.year} champion">
+    <div><h2>${esc(r[0].name)} <em>wins ${s.year}</em></h2>
+      <p class="cp">${r[1]?`Finished ${((r[0].pr-r[1].pr)*100).toFixed(2)} points ahead of ${esc(r[1].name)}. `:''}${beat===0?'Nobody beat the S&amp;P 500.':`${beat} of ${r.length} beat the S&amp;P 500.`}</p>
+      ${link?`<button class="link" data-season="${s.year}">See the ${s.year} results</button>`:''}</div>
+    <dl class="cnums"><div><dt>Champion</dt><dd class="${rc(r[0].pr)}">${fmt(r[0].pr)}</dd></div><div><dt>League avg</dt><dd class="${rc(avg)}">${fmt(avg)}</dd></div><div><dt>S&amp;P 500</dt><dd class="${rc(spy)}">${fmt(spy)}</dd></div></dl>
+  </section>`;
 }
 
 /* ---------- math ---------- */
@@ -335,7 +500,9 @@ function risk(ser,mkt){
 }
 
 // Forward-fill gaps so a missing price on one day doesn't zero out a portfolio.
-function prepare(d){
+function prepare(d,s){
+  PLAYERS=d.players.map((p,i)=>({...p,color:PAL[i%PAL.length],bg:PAL[i%PAL.length]+'22'}));
+  RF=s.rf??league.seasons.find(x=>x.rf!=null)?.rf??0;
   const n=d.dates.length;
   const S={};
   const tickers=[...PLAYERS.flatMap(p=>p.etfs.map(e=>e.t)),BENCH.t];
@@ -343,7 +510,7 @@ function prepare(d){
     const src=d.series[t]||[];let last=null;
     S[t]=Array.from({length:n},(_,i)=>{if(src[i]!=null)last=src[i];return last;});
   });
-  D={...d,S,n};
+  D={...d,S,n,year:s.year,season:s,done:phase(s)==='done'};
   const L=n-1;
   rets={};dayRets={};prices=d.prices||{};
   Object.entries(S).forEach(([t,s])=>{
@@ -373,14 +540,16 @@ function usMarketHours(d){
 }
 function renderAll(){
   const L=D.n-1,last=D.dates[L];
-  const dt=new Date(last+'T12:00:00').toLocaleDateString([],{month:'short',day:'numeric'});
+  const dt=shortDate(last),s=D.season;
   // Live feed says whether the market is open and when the last trade was.
   // data.json fallback: open if it's US market hours right now; the time shown is when data.json was written.
   let open,when;
   if(D.market){open=D.market.open;when=new Date(D.market.lastTrade);}
   else{when=new Date(D.updated);open=usMarketHours(new Date());}
   const md=when.toLocaleDateString([],{month:'short',day:'numeric'}),tm=when.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-  setStatus(open?'live':'',`Prices through ${dt} · `+(open?`Updated ${md} at ${tm}`:'Market Close'));
+  if(D.done)setStatus('',settled(s,D)?`Final results · season ended ${longDate(last)}`:`Season over · waiting for the final closing prices (through ${dt})`);
+  else setStatus(open?'live':'',`Prices through ${dt} · `+(open?`Updated ${md} at ${tm}`:'Market Close')+` · Season ends ${shortDate(closeDay(s))}`);
+  renderBanner(s,D,false);$('metrics').hidden=settled(s,D);
   renderMetrics();renderLB();
   if(activeTab==='ch')renderCharts();
   renderHoldings();renderNote();
@@ -392,7 +561,7 @@ function renderMetrics(){
   const avg=v.length?v.reduce((s,p)=>s+p.pr,0)/v.length:null,grn=v.filter(p=>p.pr>=0).length;
   const beat=bench?v.filter(p=>p.pr>bench.pr).length:null;
   $('metrics').innerHTML=`
-    <div class="metric"><div class="mlbl">Leader</div><div class="mval gld">${best?best.name:'—'}</div><div class="mval2 ${rc(best?.pr)}">${fmt(best?.pr)}</div></div>
+    <div class="metric"><div class="mlbl">Leader</div><div class="mval gld">${best?esc(best.name):'—'}</div><div class="mval2 ${rc(best?.pr)}">${fmt(best?.pr)}</div></div>
     <div class="metric bench"><div class="mlbl">S&amp;P 500 (VOO)</div><div class="mval ${rc(bench?.pr)}">${fmt(bench?.pr)}</div>${bench?'':'<div class="msub">Benchmark unavailable</div>'}</div>
     <div class="metric"><div class="mlbl">League avg</div><div class="mval ${rc(avg)}">${fmt(avg)}</div><div class="msub">${bench&&avg!=null?fmt(avg-bench.pr)+' vs S&amp;P':v.length+' portfolios'}</div></div>
     <div class="metric"><div class="mlbl">Beating S&amp;P</div><div class="mval">${beat!=null?beat+' / '+v.length:'—'}</div><div class="msub">${grn} of ${v.length} in the green</div></div>`;
@@ -421,18 +590,18 @@ function renderLB(){
     const b=bar(p.pr);
     const bc=p.pr==null?'var(--mut)':p.pr>=0?'var(--grn)':'var(--red)';
     const rows=p.etfs.map(e=>{const r=rets[e.t];return`<tr>
-      <td><div class="hold"><span class="tpill">${e.t}</span><span class="nm">${e.name}</span><span class="pm">${usd(prices[e.t])}</span></div></td>
-      <td class="r neu">${(e.w*100).toFixed(0)}%</td>
+      <td><div class="hold"><span class="tpill">${e.t}</span><span class="nm">${esc(e.name)}</span><span class="pm">${usd(prices[e.t])}</span></div></td>
+      <td class="r neu">${wt(e.w)}</td>
       <td class="r pxc">${usd(prices[e.t])}</td>
       <td class="r ${rc(r)}">${fmt(r)}</td>
       <td class="r ${rc(r)}">${fmt(ok(r)?r*e.w:null)}</td></tr>`;}).join('');
     const open=openCards.has(p.name);
-    return`<div class="pcard${p.rank===1?' rank1':''}${open?' open':''}" data-name="${p.name}">
+    return`<div class="pcard${p.rank===1?' rank1':''}${open?' open':''}" data-name="${esc(p.name)}">
       <button class="chead" aria-expanded="${open}">
         <div class="ctop">
           <div class="rnum${p.rank===1?' g':''}">${String(p.rank).padStart(2,'0')}</div>
-          <div class="avt" style="background:${p.bg};color:${p.color};">${ini(p.name)}</div>
-          <div class="pinfo"><div class="pname">${p.name}</div><div class="petfs">${p.etfs.map(e=>e.t).join(' · ')}</div></div>
+          <div class="avt" style="background:${p.bg};color:${p.color};">${esc(ini(p.name))}</div>
+          <div class="pinfo"><div class="pname">${esc(p.name)}</div><div class="petfs">${p.etfs.map(e=>e.t).join(' · ')}</div></div>
           <div class="pright"><div class="pret ${rc(p.pr)}">${fmt(p.pr)}</div><div class="pday ${rc(p.ex)}">${bench?fmt(p.ex)+' vs S&amp;P':''}</div></div>
           <div class="chev">&#9660;</div>
         </div>
@@ -443,7 +612,7 @@ function renderLB(){
           <div class="stat"><div class="slbl">vs S&amp;P 500</div><div class="sval ${rc(p.ex)}">${fmt(p.ex)}</div></div>
           <div class="stat"><div class="slbl">Beta</div><div class="sval">${num(p.beta)}${lcBeta(p)}</div></div>
           <div class="stat"><div class="slbl">Sharpe</div><div class="sval ${rc(p.sharpe)}">${num(p.sharpe)}${lcSharpe(p)}</div></div>
-          <div class="stat"><div class="slbl">Today</div><div class="sval ${rc(p.day)}">${fmt(p.day)}</div></div>
+          ${D.done?`<div class="stat"><div class="slbl">Volatility</div><div class="sval">${fmt(p.vol).replace('+','')}</div></div>`:`<div class="stat"><div class="slbl">Today</div><div class="sval ${rc(p.day)}">${fmt(p.day)}</div></div>`}
         </div>
         <table class="etbl">
           <thead><tr><th>Holding</th><th class="r">Weight</th><th class="r pxc">Price</th><th class="r">Return</th><th class="r">Contrib.</th></tr></thead>
@@ -465,31 +634,32 @@ function ecard(e,extra){
   const r=rets[e.t],dr=dayRets[e.t];
   return`<div class="ecard">
     <div class="ectop"><div class="ectk">${e.t}</div><div class="ecpx">${usd(prices[e.t])}</div></div>
-    <div class="ecnm">${e.name}</div>
-    <div class="ecbot"><div class="ecwt">${extra}${ok(dr)?`<span class="${rc(dr)}">${fmt(dr)} day</span>`:''}</div><div class="ecret ${rc(r)}">${fmt(r)}</div></div>
+    <div class="ecnm">${esc(e.name)}</div>
+    <div class="ecbot"><div class="ecwt">${extra}${ok(dr)&&!D.done?`<span class="${rc(dr)}">${fmt(dr)} day</span>`:''}</div><div class="ecret ${rc(r)}">${fmt(r)}</div></div>
   </div>`;
 }
 function renderHoldings(){
   const h=ranked.map(p=>`<div class="hplayer">
     <div class="hname">
-      <div class="avt" style="background:${p.bg};color:${p.color};width:32px;height:32px;font-size:11px;">${ini(p.name)}</div>
-      <span>${p.name}</span><span class="rbadge ${rc(p.pr)}">${fmt(p.pr)}</span>
+      <div class="avt" style="background:${p.bg};color:${p.color};width:32px;height:32px;font-size:11px;">${esc(ini(p.name))}</div>
+      <span>${esc(p.name)}</span><span class="rbadge ${rc(p.pr)}">${fmt(p.pr)}</span>
     </div>
-    <div class="hgrid">${p.etfs.map(e=>ecard(e,`${(e.w*100).toFixed(0)}% weight · `)).join('')}</div>
+    <div class="hgrid">${p.etfs.map(e=>ecard(e,wt(e.w)+' weight'+(D.done?'':' · '))).join('')}</div>
   </div>`).join('');
   $('vhd').innerHTML=h;
 }
 
 function renderNote(){
+  const rf=+(RF*100).toFixed(2)+'%';
   const anyLc=ranked.some(p=>p.n<MIN_SHARPE);
   $('note').innerHTML=`
-  <p>Returns are <strong>total return including dividends</strong>, using dividend-adjusted closing prices from Jan 7, 2026 to the latest trading day.
-  Portfolio return = Σ weight × ETF return (weights fixed on Jan 7, i.e. buy and hold). <strong>vs S&amp;P</strong> = portfolio return − S&amp;P 500 (VOO) return.
-  Prices are the latest trade (live) or close. This page refreshes itself.</p>
+  <p>Returns are <strong>total return including dividends</strong>, using dividend-adjusted closing prices from ${longDate(D.dates[0])} to ${D.done?longDate(D.dates[D.n-1]):'the latest trading day'}.
+  Portfolio return = Σ weight × ETF return (weights fixed on ${shortDate(D.dates[0])}, i.e. buy and hold). <strong>vs S&amp;P</strong> = portfolio return − S&amp;P 500 (VOO) return.
+  ${D.done?'Prices shown are the final closing prices of the season.':'Prices are the latest trade (live) or close. This page refreshes itself.'}</p>
   <p><strong>Beta</strong> = covariance of the portfolio's daily returns with VOO's daily returns ÷ variance of VOO's daily returns.
-  <strong>Sharpe</strong> = (average daily return − 3.6%/252) ÷ standard deviation of daily returns × √252, using a flat 3.6% risk-free rate (3-month T-bill on Jan 7, 2026).
+  <strong>Sharpe</strong> = (average daily return − ${rf}/252) ÷ standard deviation of daily returns × √252, using a flat ${rf} risk-free rate (3-month T-bill).
   <strong>Volatility</strong> = standard deviation of daily returns × √252 (annualized).
-  All three use the ${nDays} daily returns since Jan 7, 2026, where a daily return = today's portfolio value ÷ yesterday's − 1.
+  All three use the ${nDays} daily returns since ${longDate(D.dates[0])}, where a daily return = today's portfolio value ÷ yesterday's − 1.
   <span class="lc">†</span> = low confidence: beta with fewer than ${MIN_BETA} trading days, Sharpe with fewer than ${MIN_SHARPE}.${anyLc?'':' No figures are flagged right now.'}</p>`;
 }
 
@@ -503,17 +673,17 @@ function renderCharts(){
   const phone=isPhone();
   const benchOwner={name:'Benchmark',color:BENCH.color};
   const tickers=[...(bench?[{t:BENCH.t,w:1,owner:benchOwner}]:[]),
-    ...PLAYERS.flatMap(p=>p.etfs.map(e=>({...e,owner:p}))).filter(e=>ok(rets[e.t])).sort((a,b)=>rets[b.t]-rets[a.t])];
+    ...PLAYERS.flatMap(p=>p.etfs.map(e=>({...e,owner:p}))).filter(e=>ok(rets[e.t])&&e.t!==BENCH.t).sort((a,b)=>rets[b.t]-rets[a.t])];
   const bars=[...(bench?[{name:BENCH.name,pr:bench.pr,b:1}]:[]),...ranked];
   const rrow=(p,b)=>`<tr${b?' class="bench"':''}>
-    <td><span class="rname">${b?'<i class="d"></i>':`<i style="background:${p.color}"></i>`}${p.name}</span></td>
+    <td><span class="rname">${b?'<i class="d"></i>':`<i style="background:${p.color}"></i>`}${esc(p.name)}</span></td>
     <td class="${b?'':rc(p.pr)}">${fmt(p.pr)}</td>
     <td class="${b?'':rc(p.ex)}">${b?'—':fmt(p.ex)}</td>
     <td>${num(p.beta)}${b?'':lcBeta(p)}</td>
     <td class="${b?'':rc(p.sharpe)}">${num(p.sharpe)}${lcSharpe(p)}</td>
     <td class="vol">${fmt(p.vol).replace('+','')}</td></tr>`;
   v.innerHTML=`
-    <div class="csect"><div class="ctitle ctr"><span>Return since Jan 7</span>
+    <div class="csect"><div class="ctitle ctr"><span>Return since ${shortDate(D.dates[0])}</span>
       <div class="rng" role="group" aria-label="Chart time range">${Object.keys(RANGES).map(k=>`<button data-r="${k}" class="${k===range?'on':''}" aria-pressed="${k===range}">${k}</button>`).join('')}</div></div>
       <div class="legrow" id="leg"></div>
       <div class="cbox" style="height:${phone?300:380}px;"><canvas id="lc"></canvas></div></div>
@@ -521,7 +691,7 @@ function renderCharts(){
       <div class="rscroll"><table class="rtbl"><thead><tr><th>Portfolio</th><th>Return</th><th>vs S&amp;P</th><th>Beta</th><th>Sharpe</th><th class="vol">Volatility</th></tr></thead>
       <tbody>${bench?rrow(bench,true):''}${ranked.map(p=>rrow(p,false)).join('')}</tbody></table></div></div>
     <div class="cgrid">
-      <div class="csect"><div class="ctitle">Portfolio return to date</div><div class="cbox" style="height:${bars.length*40+30}px;"><canvas id="bc"></canvas></div></div>
+      <div class="csect"><div class="ctitle">${D.done?'Final portfolio return':'Portfolio return to date'}</div><div class="cbox" style="height:${bars.length*40+30}px;"><canvas id="bc"></canvas></div></div>
       <div class="csect"><div class="ctitle">Individual ETF returns</div><div class="cbox" style="height:${tickers.length*24+30}px;"><canvas id="ec"></canvas></div></div>
     </div>`;
   Chart.defaults.font.family="'DM Mono', ui-monospace, monospace";
@@ -540,7 +710,7 @@ function renderCharts(){
               y:{ticks:{callback:pctTick,font:{size:10}},grid:{color:c=>c.tick.value===0?'rgba(255,255,255,0.22)':GRID}}}}});
   applyRange();
   $('leg').innerHTML=(bench?`<button class="legitem${hidden.has(BENCH.name)?' off':''}" data-name="${BENCH.name}"><span class="legdash"></span>${BENCH.name}</button>`:'')+
-    ranked.map(p=>`<button class="legitem${hidden.has(p.name)?' off':''}" data-name="${p.name}"><span class="legdot" style="background:${p.color};"></span>${p.name}</button>`).join('');
+    ranked.map(p=>`<button class="legitem${hidden.has(p.name)?' off':''}" data-name="${esc(p.name)}"><span class="legdot" style="background:${p.color};"></span>${esc(p.name)}</button>`).join('');
 
   const hbar=(id,lbls,vals,colors,label,dashedFirst)=>new Chart($(id),{type:'bar',
     data:{labels:lbls,datasets:[{data:vals,backgroundColor:colors.map((c,i)=>dashedFirst&&i===0?'rgba(201,203,184,0.18)':c+'cc'),borderColor:colors,borderWidth:colors.map((_,i)=>dashedFirst&&i===0?1.5:1),borderRadius:3,borderSkipped:false,barPercentage:.8,categoryPercentage:.85}]},
@@ -552,7 +722,7 @@ function renderCharts(){
   charts.bar=hbar('bc',bars.map(p=>phone&&p.b?'S&P 500':p.name),bars.map(p=>+(p.pr*100).toFixed(2)),bars.map(p=>p.b?BENCH.color:p.pr>=0?'#7ecb8f':'#e07b6a'),
     c=>{const p=bars[c.dataIndex];return ' '+sgn(c.raw)+(p.b||!bench?'':` (${fmt(p.ex)} vs S&P)`);},!!bench);
   charts.etf=hbar('ec',tickers.map(e=>e.t),tickers.map(e=>+(rets[e.t]*100).toFixed(2)),tickers.map(e=>e.owner.color),
-    c=>{const e=tickers[c.dataIndex];return ` ${sgn(c.raw)} · ${usd(prices[e.t])} · ${e.owner===benchOwner?'S&P 500 benchmark':`${e.owner.name} (${(e.w*100).toFixed(0)}%)`}`;},!!bench);
+    c=>{const e=tickers[c.dataIndex];return ` ${sgn(c.raw)} · ${usd(prices[e.t])} · ${e.owner===benchOwner?'S&P 500 benchmark':`${e.owner.name} (${wt(e.w)})`}`;},!!bench);
 }
 // Index of the first date inside the selected window.
 function rangeStart(){
@@ -586,6 +756,171 @@ document.addEventListener('pointerdown',ev=>{
   });
 },{passive:true});
 
+/* ---------- pre-season: making picks ---------- */
+// The form is a draft {name, slots:[{t,name,w}], saved}. It is kept on this device; the PIN never is.
+let draft=null,preYear=null,editing=false,entries=null,picksUp=null;
+const maxE=()=>league.rules.maxEtfs,minE=()=>league.rules.minEtfs;
+const saveDraft=()=>{try{localStorage.setItem('picks'+preYear,JSON.stringify(draft));}catch(e){}};
+async function api(path,body){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+  try{
+    const r=await fetch(LIVE_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||j.ok!==true)throw new Error(j.error||'The league server didn\'t answer');
+    return j;
+  }catch(e){throw e.name==='AbortError'||e instanceof TypeError?new Error('Can\'t reach the league server. Your picks are kept on this device; try again when you\'re online'):e;}
+  finally{clearTimeout(t);}
+}
+function renderPre(s){
+  if(preYear===s.year&&$('pre').childElementCount){renderHero(s);return;}  // a refresh must not wipe a half-filled form
+  preYear=s.year;entries=null;picksUp=null;
+  try{draft=JSON.parse(localStorage.getItem('picks'+s.year));}catch(e){draft=null;}
+  if(!draft||!Array.isArray(draft.slots))draft={name:'',slots:[],saved:null};
+  draft.slots=Array.from({length:maxE()},(_,i)=>draft.slots[i]||{t:'',name:'',w:''});
+  editing=!draft.saved;
+  $('pre').innerHTML=`<div class="phero" id="phero"></div>
+    <div class="pgrid"><section class="panel" id="ppanel"></section>
+    <div class="side"><section><h3>Who's in</h3><div id="ents" class="hint">Checking…</div></section>
+      <section><h3>How it works</h3><ul class="rules">
+        <li>Pick up to ${maxE()} US-listed ETFs and split 100% between them.</li>
+        <li>Picks stay sealed until the season starts, then everyone's are revealed.</li>
+        <li>You can change yours until then with your PIN. After that they're fixed for the year.</li>
+        <li>Highest total return, dividends included, at the last close of ${s.year} wins.</li></ul></section></div></div>`;
+  renderHero(s);renderPanel();
+}
+function renderHero(s){
+  const live=league.seasons.find(x=>phase(x)==='live');
+  $('phero').innerHTML=`<h2>The ${s.year} competition hasn't started yet</h2>
+    <p>${s.start?`It starts <strong>${longDate(s.start)}</strong>. Get your picks in before then.`:'The start date hasn\'t been announced. Get your picks in now; you can change them until the season starts.'}${live?` The ${live.year} season is still being played. <button class="link" data-season="${live.year}">See the ${live.year} standings</button>`:''}</p>`;
+}
+function renderPanel(err){
+  const el=$('ppanel');
+  if(draft.saved&&!editing){
+    el.innerHTML=`<h3>You're in, ${esc(draft.saved.name)}</h3><p class="hint">Your ${preYear} picks are saved and sealed.</p>
+      <ul class="mine">${draft.saved.etfs.map(e=>`<li><b>${esc(e.t)}</b><span>${esc(e.name)}</span>${wt(e.w)}</li>`).join('')}</ul>
+      <button class="rbtn" id="pedit">Change my picks</button>`;
+    return;
+  }
+  el.innerHTML=`<form id="pform" autocomplete="off" novalidate><h3>${draft.saved?'Change your picks':'Make your picks'}</h3>
+    <p class="hint">Search by ticker or name.</p>
+    <div class="slots">${draft.slots.map((x,i)=>`<div class="slot" data-i="${i}">
+      <label class="fld">ETF ${i+1}<input class="inp tk" value="${esc(x.t)}" placeholder="${i<minE()?'Ticker or name':'Optional'}" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40" role="combobox" aria-expanded="false" aria-autocomplete="list"/></label>
+      <label class="fld">Weight<span class="wt"><input class="inp wv" value="${esc(x.w)}" inputmode="decimal" placeholder="0" maxlength="6"/><i>%</i></span></label>
+      <div class="ename">${esc(x.name)}</div></div>`).join('')}</div>
+    <div class="alloc" id="alloc" aria-hidden="true"></div>
+    <div class="atot"><span id="atot" role="status"></span><button type="button" class="link" id="even">Split evenly</button></div>
+    <div class="who2"><label class="fld">Your name<input class="inp" id="pn" value="${esc(draft.name)}" maxlength="20" autocorrect="off" spellcheck="false"/></label>
+      <label class="fld">PIN<input class="inp" id="pp" type="password" inputmode="numeric" maxlength="8" placeholder="4+ digits" autocomplete="off"/></label></div>
+    <p class="hint">You'll need this PIN to change your picks. Don't reuse one that protects anything important.</p>
+    <div class="ferr" id="ferr" role="alert"></div>
+    <button class="pbtn" id="psub">Save my picks</button>
+    <div class="center"><button type="button" class="link" id="pload">${draft.saved?'Cancel':'Already entered? Load my picks'}</button></div></form>`;
+  $('ferr').textContent=err||'';drawTotal();
+}
+const wnum=x=>{const v=Number(String(x.w).replace(',','.'));return isFinite(v)&&v>0?Math.round(v*100)/100:0;};
+function drawTotal(){
+  if(!$('alloc'))return;
+  const tot=Math.round(draft.slots.reduce((n,x)=>n+wnum(x),0)*100)/100,over=Math.max(tot,100);
+  $('alloc').innerHTML=draft.slots.map((x,i)=>`<i style="width:${wnum(x)/over*100}%;background:${PAL[i]}"></i>`).join('');
+  $('atot').textContent=tot===100?'100% allocated':tot<100?`${tot}% allocated, ${+(100-tot).toFixed(2)}% to go`:`${tot}% allocated, ${+(tot-100).toFixed(2)}% over`;
+  $('atot').className=tot===100?'good':tot>100?'neg':'';
+  $('psub').disabled=picksUp===false;
+}
+async function loadEntries(s){
+  try{
+    const d=await getJSON(`${LIVE_URL}/picks?season=${s.year}`,10000);
+    if(!Array.isArray(d.entries))throw new Error('no picks service');
+    entries=d.entries;picksUp=true;
+  }catch(e){picksUp=entries?true:false;console.warn('picks unavailable',e);}
+  if(season===s||season?.year===s.year)drawEntries();
+}
+function drawEntries(){
+  const el=$('ents');if(!el)return;
+  drawTotal();
+  if(!entries){el.textContent='Can\'t reach the league server, so picks can\'t be saved right now. Tap refresh to try again.';return;}
+  const names=entries.map(e=>e.name);
+  if(draft.saved&&!names.includes(draft.saved.name))names.push(draft.saved.name);  // the shared list can lag a minute behind
+  if(!names.length){el.textContent='Nobody yet. Be the first.';return;}
+  el.innerHTML=`<ul class="ents">${names.map((n,i)=>`<li><span class="avt" style="background:${PAL[i%PAL.length]}22;color:${PAL[i%PAL.length]};">${esc(ini(n))}</span><span>${esc(n)}</span><span>Sealed</span></li>`).join('')}</ul>`;
+}
+
+// ETF search: suggestions under the ticker box, keyboard friendly.
+let sugT,sugN=0,sugs=[];
+function closeSugg(){sugN++;clearTimeout(sugT);document.querySelectorAll('.sugg').forEach(x=>x.remove());document.querySelectorAll('.tk').forEach(x=>x.setAttribute('aria-expanded','false'));}
+function choose(slot,e){
+  const x=draft.slots[+slot.dataset.i];x.t=e.t;x.name=e.name;
+  slot.querySelector('.tk').value=e.t;slot.querySelector('.ename').textContent=e.name;
+  closeSugg();saveDraft();
+}
+function search(slot,q){
+  closeSugg();if(!q)return;
+  const n=sugN;
+  sugT=setTimeout(async()=>{
+    let r;try{r=await getJSON(`${LIVE_URL}/etfs?q=${encodeURIComponent(q.toLowerCase())}`,8000);}catch(e){return;}
+    if(n!==sugN||!Array.isArray(r))return;
+    sugs=r;
+    if(!r.length){slot.querySelector('.ename').textContent='No US-listed ETF matches that';return;}
+    const box=document.createElement('div');box.className='sugg';box.setAttribute('role','listbox');
+    box.innerHTML=r.map((e,i)=>`<button type="button" role="option" tabindex="-1" data-k="${i}"><b>${esc(e.t)}</b><span>${esc(e.name)}</span></button>`).join('');
+    slot.append(box);slot.querySelector('.tk').setAttribute('aria-expanded','true');
+  },250);
+}
+$('pre').addEventListener('input',ev=>{
+  const slot=ev.target.closest('.slot'),x=slot&&draft.slots[+slot.dataset.i];
+  if(ev.target.classList.contains('tk')){x.t=ev.target.value.trim().toUpperCase();x.name='';slot.querySelector('.ename').textContent='';search(slot,ev.target.value.trim());}
+  else if(ev.target.classList.contains('wv')){x.w=ev.target.value;drawTotal();}
+  else if(ev.target.id==='pn')draft.name=ev.target.value;
+  saveDraft();
+});
+$('pre').addEventListener('keydown',ev=>{
+  if(!ev.target.classList.contains('tk'))return;
+  const box=ev.target.closest('.slot').querySelector('.sugg');if(!box)return;
+  const b=[...box.children],i=b.findIndex(x=>x.classList.contains('on'));
+  if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();b[i]?.classList.remove('on');b[(i+(ev.key==='ArrowDown'?1:i<0?0:-1)+b.length)%b.length].classList.add('on');}
+  else if(ev.key==='Enter'){ev.preventDefault();choose(ev.target.closest('.slot'),sugs[Math.max(i,0)]);}
+  else if(ev.key==='Escape')closeSugg();
+});
+$('pre').addEventListener('pointerdown',ev=>{if(ev.target.closest('.sugg'))ev.preventDefault();});  // keep focus in the box
+$('pre').addEventListener('focusout',ev=>{if(ev.target.classList.contains('tk'))closeSugg();});
+$('pre').addEventListener('click',ev=>{
+  const o=ev.target.closest('.sugg button');
+  if(o){choose(o.closest('.slot'),sugs[+o.dataset.k]);return;}
+  const id=ev.target.id;
+  if(id==='pedit'){fillFrom(draft.saved);editing=true;renderPanel();}
+  else if(id==='even'){
+    const used=draft.slots.filter(x=>x.t),n=used.length;
+    if(!n){$('ferr').textContent='Pick at least one ETF first';return;}
+    const each=Math.floor(10000/n)/100;
+    draft.slots.forEach(x=>{x.w='';});
+    used.forEach((x,i)=>{x.w=String(i<n-1?each:+(100-each*(n-1)).toFixed(2));});
+    document.querySelectorAll('.wv').forEach((el,i)=>{el.value=draft.slots[i].w;});
+    $('ferr').textContent='';drawTotal();saveDraft();
+  }
+  else if(id==='pload'){if(draft.saved){editing=false;renderPanel();}else send('/picks/load');}
+});
+$('pre').addEventListener('submit',ev=>{ev.preventDefault();send('/picks');});
+function fillFrom(p){draft.name=p.name;draft.slots=Array.from({length:maxE()},(_,i)=>p.etfs[i]?{t:p.etfs[i].t,name:p.etfs[i].name,w:String(+(p.etfs[i].w*100).toFixed(2))}:{t:'',name:'',w:''});}
+async function send(path){
+  const say=m=>{$('ferr').textContent=m;},pin=$('pp').value.trim(),name=draft.name.trim();
+  const used=draft.slots.filter(x=>x.t||wnum(x));
+  if(path==='/picks'){
+    if(used.filter(x=>x.t).length<minE())return say(`Pick at least ${minE()} ETF${minE()>1?'s':''}`);
+    if(used.some(x=>!x.t))return say('One of your weights has no ETF next to it');
+    if(used.some(x=>!wnum(x)))return say('Every ETF needs a weight');
+    if(new Set(used.map(x=>x.t)).size<used.length)return say('Each ETF can only be used once');
+    if(Math.round(used.reduce((n,x)=>n+wnum(x),0)*100)!==10000)return say('Weights must add up to 100%');
+  }
+  if(!name)return say(path==='/picks'?'Add your name':'Enter your name and PIN, then tap this again');
+  if(!/^\d{4,8}$/.test(pin))return say('Enter your PIN (4 to 8 digits)');
+  const b=$('psub'),l=$('pload'),year=preYear;say('');b.disabled=l.disabled=true;b.textContent=path==='/picks'?'Saving…':'Loading…';
+  try{
+    const r=await api(path,{season:year,name,pin,...(path==='/picks'?{etfs:used.map(x=>({t:x.t,w:wnum(x)/100}))}:{})});
+    if(year!==preYear)return;
+    draft.saved={name:r.name,etfs:r.etfs};fillFrom(draft.saved);saveDraft();editing=false;
+    renderPanel();drawEntries();toast(path==='/picks'?'<strong>Picks saved.</strong>':'<strong>Picks loaded.</strong>');
+  }catch(e){if(year===preYear&&$('ferr')){say(e.message+'.');b.disabled=l.disabled=false;b.textContent='Save my picks';}}
+}
+
 /* ---------- ui ---------- */
 document.querySelector('.tabs').addEventListener('click',ev=>{
   const b=ev.target.closest('.tab');if(!b)return;
@@ -604,12 +939,14 @@ function showErr(m){const b=$('ebox');b.textContent=m;b.style.display='block';}
 function hideErr(){$('ebox').style.display='none';}
 
 load(true);
-setInterval(()=>load(false),LIVE_URL?60000:120000);
+// Only a season in progress (or one waiting on its final close) needs polling; archives and picks don't.
+const polls=()=>season&&document.visibilityState==='visible'&&(phase(season)==='live'||(phase(season)==='done'&&!settled(season,loaded[season.year])));
+setInterval(()=>{if(polls()||(season&&D&&D.year===season.year&&D.done!==(phase(season)==='done')))load(false);},LIVE_URL?60000:120000);
 // Home-screen apps get suspended in the background; refresh as soon as it comes back.
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load(false);});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW failed',e)));
 
-/* ---------- push notifications (leader changes + final 2026 recap; sent by the Worker) ---------- */
+/* ---------- push notifications (leader changes + final recap; sent by the Worker) ---------- */
 const VAPID_PUBLIC='BNSBCeV7FU_cDcEXzOzaU5T-4cxt-Phfzd8rWcmZdL_eghYC8Ystzwm5Q9WJGtGcQLe2cU6YXcXYj3ScgES82I0';
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -659,7 +996,7 @@ async function togglePush(){
     const ns=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
     const r=await fetch(LIVE_URL+'/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ns)});
     if(!r.ok){await ns.unsubscribe().catch(()=>{});throw new Error((await r.json().catch(()=>({}))).error||'HTTP '+r.status);}
-    setPushUI('on');toast('<strong>Notifications on.</strong> You\'ll get a ping when there\'s a new leader at the close, plus the final 2026 recap on Dec 31.',7000);
+    setPushUI('on');toast('<strong>Notifications on.</strong> You\'ll get a ping when there\'s a new leader at the close, plus the final standings when the season ends.',7000);
   }catch(e){
     console.warn('push toggle failed',e);toast('Couldn\'t change notifications: '+e.message,8000);
   }finally{b.disabled=false;}

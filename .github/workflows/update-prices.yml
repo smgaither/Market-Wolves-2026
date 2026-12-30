@@ -19,9 +19,10 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install yfinance pandas
       - run: python update_prices.py
-      - name: Commit data.json
+      - name: Commit season data
+        if: always()   # save the seasons that worked even if another failed
         run: |
           git config user.name "market-wolves-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data.json
+          git add seasons
           git diff --cached --quiet || (git commit -m "Update prices" && git pull --rebase -q && git push)
