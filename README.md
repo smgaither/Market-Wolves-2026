@@ -19,6 +19,7 @@ Forgotten PIN: remove the entry and have them enter again.
 ## Data
 - `seasons/YEAR.json` is the full record of a season: players, weights, daily returns, last prices. Don't delete these.
 - `update_prices.py` (GitHub Action, every 5 min in market hours) updates seasons in progress. A few days after a season ends it marks the file `"final": true` and never writes it again. It also refuses to replace a file with fewer days of data.
+- Yahoo sometimes misses dividends, so the script compares them with StockAnalysis once a day and adds any Yahoo lacks. A season isn't marked final until that check passes and every ETF has its last closing price; until then the job fails and says why. If the two sources disagree, check the fund company's site, correct `seasons/YEAR.json` and set `"final": true` by hand. `python update_prices.py --check YEAR` runs the comparison without changing anything.
 - `worker.js` (Cloudflare Worker) serves ~1-minute live prices, stores picks, searches ETFs and sends notifications. If it's down, the page falls back to the season file. It reads `league.json` from the live site, so push the site before deploying it: `npx wrangler deploy`.
 
 ## Install as an app (PWA)
